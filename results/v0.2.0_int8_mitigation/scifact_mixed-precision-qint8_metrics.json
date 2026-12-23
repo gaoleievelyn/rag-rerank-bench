@@ -1,0 +1,14 @@
+{
+  "runtime": "python-onnx-mixed-precision-qint8",
+  "queries": 25,
+  "qps": 0.189,
+  "p50_ms": 5191.71,
+  "p95_ms": 5807.56,
+  "p99_ms": 6632.75,
+  "cold_first_query_ms": 5358.93,
+  "peak_rss_mb": 1990.9,
+  "intra_threads": 8,
+  "inter_threads": 1,
+  "low_mem_arena": false,
+  "isolated_process": true
+}

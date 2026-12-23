@@ -1,0 +1,10 @@
+subset,variant,size_mb,p50_ms,peak_rss_mb,max_abs_diff,mae,ndcg_delta,mrr_delta,kendall_tau,topk_overlap,ranking_gate,strict_score_gate
+scifact,naive-per-tensor-int8,21.97,5225.0,1977.3,0.12371,0.0039725,-0.0071,0,0.979,0.968,FAIL,FAIL
+scifact,per-channel-qint8,22.02,5156.75,1982.1,0.083683,0.0021878,-0.0071,0,0.9869,0.968,FAIL,FAIL
+scifact,mixed-precision-qint8,32.1,5191.71,1990.9,0.084981,0.00208,-0.0123,-0.0067,0.9882,0.964,FAIL,FAIL
+nfcorpus,naive-per-tensor-int8,21.97,4951.09,1968.3,0.070219,0.001618,0.0075,0.0317,0.9925,0.984,PASS,FAIL
+nfcorpus,per-channel-qint8,22.02,4991.87,1971.0,0.046596,0.0011197,0.0023,0.004,0.9968,0.988,PASS,FAIL
+nfcorpus,mixed-precision-qint8,32.1,5343.01,1981.0,0.044676,0.0010148,0.0023,0.004,0.9966,0.988,PASS,FAIL
+fiqa,naive-per-tensor-int8,21.97,6968.1,2027.0,0.13855,0.0065099,-0.0001,0,0.9758,0.968,PASS,FAIL
+fiqa,per-channel-qint8,22.02,4729.08,2027.3,0.10401,0.0043849,0.0031,0.0067,0.9846,0.98,PASS,FAIL
+fiqa,mixed-precision-qint8,32.1,4920.61,2037.4,0.091162,0.0041375,-0.0011,-0.0013,0.9863,0.98,PASS,FAIL

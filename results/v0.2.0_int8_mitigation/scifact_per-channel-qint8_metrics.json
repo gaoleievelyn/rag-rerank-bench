@@ -1,0 +1,14 @@
+{
+  "runtime": "python-onnx-per-channel-qint8",
+  "queries": 25,
+  "qps": 0.196,
+  "p50_ms": 5156.75,
+  "p95_ms": 5569.84,
+  "p99_ms": 5866.71,
+  "cold_first_query_ms": 5156.81,
+  "peak_rss_mb": 1982.1,
+  "intra_threads": 8,
+  "inter_threads": 1,
+  "low_mem_arena": false,
+  "isolated_process": true
+}
