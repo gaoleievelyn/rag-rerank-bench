@@ -1,0 +1,14 @@
+{
+  "runtime": "python-onnx-int8",
+  "queries": 25,
+  "qps": 0.195,
+  "p50_ms": 4951.09,
+  "p95_ms": 6248.61,
+  "p99_ms": 6500.46,
+  "cold_first_query_ms": 5754.85,
+  "peak_rss_mb": 1968.3,
+  "intra_threads": 8,
+  "inter_threads": 1,
+  "low_mem_arena": false,
+  "isolated_process": true
+}

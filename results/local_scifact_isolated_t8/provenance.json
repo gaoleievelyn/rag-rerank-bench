@@ -1,0 +1,106 @@
+{
+  "run_id": "local_scifact_isolated_t8",
+  "timestamp_utc": "2026-12-22T07:34:24.703292+00:00",
+  "git_sha": "uncommitted-local",
+  "subset": "scifact",
+  "model_id": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+  "top_k": 50,
+  "queries_evaluated": 25,
+  "hardware": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 25 Model 1 Stepping 1, AuthenticAMD",
+    "cpu_count": 16,
+    "python_version": "3.12.10"
+  },
+  "summary_rows": [
+    {
+      "runtime": "python-pytorch-fp32",
+      "queries": 25,
+      "qps": 0.366,
+      "p50_ms": 2646.94,
+      "p95_ms": 3319.34,
+      "p99_ms": 3447.7,
+      "cold_first_query_ms": 2439.48,
+      "peak_rss_mb": 704.2,
+      "intra_threads": 8,
+      "inter_threads": 1,
+      "isolated_process": true,
+      "parity_status": "BASELINE",
+      "ndcg_delta": 0.0,
+      "max_abs_diff": 0.0
+    },
+    {
+      "runtime": "python-onnx-fp32",
+      "queries": 25,
+      "qps": 0.152,
+      "p50_ms": 6285.28,
+      "p95_ms": 7713.11,
+      "p99_ms": 8050.86,
+      "cold_first_query_ms": 6144.13,
+      "peak_rss_mb": 1534.7,
+      "intra_threads": 8,
+      "inter_threads": 1,
+      "isolated_process": true,
+      "parity_status": "PASS",
+      "ndcg_delta": 0,
+      "max_abs_diff": 1e-06
+    },
+    {
+      "runtime": "python-onnx-int8",
+      "queries": 25,
+      "qps": 0.188,
+      "p50_ms": 5225.0,
+      "p95_ms": 6540.98,
+      "p99_ms": 7619.53,
+      "cold_first_query_ms": 5673.31,
+      "peak_rss_mb": 1977.3,
+      "intra_threads": 8,
+      "inter_threads": 1,
+      "isolated_process": true,
+      "parity_status": "FAIL",
+      "ndcg_delta": -0.0071,
+      "max_abs_diff": 0.12371
+    }
+  ],
+  "parity_fp32": {
+    "status": "PASS",
+    "report": {
+      "queries": 25,
+      "scored_pairs": 1250,
+      "max_abs_diff": 1e-06,
+      "mae": 2.64e-08,
+      "baseline_ndcg_at_k": 0.7221,
+      "candidate_ndcg_at_k": 0.7221,
+      "ndcg_delta": 0,
+      "baseline_mrr_at_k": 0.72,
+      "candidate_mrr_at_k": 0.72,
+      "mrr_delta": 0,
+      "mean_kendall_tau": 1,
+      "mean_topk_overlap": 1
+    },
+    "failures": [],
+    "exit_code": 0
+  },
+  "parity_int8": {
+    "status": "FAIL",
+    "report": {
+      "queries": 25,
+      "scored_pairs": 1250,
+      "max_abs_diff": 0.12371,
+      "mae": 0.0039725,
+      "baseline_ndcg_at_k": 0.7221,
+      "candidate_ndcg_at_k": 0.715,
+      "ndcg_delta": -0.0071,
+      "baseline_mrr_at_k": 0.72,
+      "candidate_mrr_at_k": 0.72,
+      "mrr_delta": 0,
+      "mean_kendall_tau": 0.979,
+      "mean_topk_overlap": 0.968
+    },
+    "failures": [
+      "max_abs_diff 0.12371299999999996 > 0.01",
+      "ndcg_delta -0.0071 < -0.005"
+    ],
+    "exit_code": 1
+  }
+}

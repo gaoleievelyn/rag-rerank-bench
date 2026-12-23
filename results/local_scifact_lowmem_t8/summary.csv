@@ -1,0 +1,4 @@
+runtime,queries,qps,p50_ms,p95_ms,p99_ms,cold_first_query_ms,peak_rss_mb,intra_threads,inter_threads,low_mem_arena,isolated_process,parity_status,ndcg_delta,max_abs_diff
+python-pytorch-fp32,25,0.373,2692.02,2846.88,2863.21,2698.49,701.5,8,1,False,True,BASELINE,0.0,0.0
+python-onnx-fp32-lowmem,25,0.106,9253.51,10506.71,10659.91,8061.2,1242.6,8,1,True,True,PASS,0,1e-06
+python-onnx-int8-lowmem,25,0.131,7475.41,8889.61,9663.66,7990.63,1196.6,8,1,True,True,FAIL,-0.0071,0.12371

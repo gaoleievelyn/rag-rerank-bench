@@ -1,0 +1,13 @@
+{
+  "runtime": "python-pytorch-fp32",
+  "queries": 25,
+  "qps": 0.366,
+  "p50_ms": 2646.94,
+  "p95_ms": 3319.34,
+  "p99_ms": 3447.7,
+  "cold_first_query_ms": 2439.48,
+  "peak_rss_mb": 704.2,
+  "intra_threads": 8,
+  "inter_threads": 1,
+  "isolated_process": true
+}

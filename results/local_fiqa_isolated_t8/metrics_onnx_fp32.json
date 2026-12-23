@@ -1,0 +1,14 @@
+{
+  "runtime": "python-onnx-fp32",
+  "queries": 25,
+  "qps": 0.142,
+  "p50_ms": 6813.0,
+  "p95_ms": 8959.33,
+  "p99_ms": 10701.54,
+  "cold_first_query_ms": 8285.58,
+  "peak_rss_mb": 1582.9,
+  "intra_threads": 8,
+  "inter_threads": 1,
+  "low_mem_arena": false,
+  "isolated_process": true
+}

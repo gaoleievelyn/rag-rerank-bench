@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  parity-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run Cross-Runtime Parity Smoke Gate
+        run: |
+          node parity-harness/src/verify_parity.mjs \
+            --baseline parity-harness/fixtures/baseline_scores.json \
+            --candidate parity-harness/fixtures/candidate_scores.json \
+            --qrels parity-harness/fixtures/sample_qrels.json \
+            --max-abs-tol 1e-4 \
+            --ndcg-drop-tol 0.002
+
+  dotnet-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build .NET 8 RerankServer Reference
+        run: dotnet build serving-rerank/dotnet/RerankServer/RerankServer.csproj -c Release
+
+  rust-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check compression-bench
+        working-directory: compression-bench
+        run: cargo check

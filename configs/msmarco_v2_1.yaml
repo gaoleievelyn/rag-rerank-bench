@@ -1,0 +1,49 @@
+# Reproducible MS MARCO v2.1 (TREC RAG) & BEIR Benchmark Configuration
+experiment:
+  name: "msmarco_v2_1_tier1_baseline"
+  seed: 42
+  corpus: "msmarco-v2.1-doc-segmented"
+  beir_subsets:
+    - "fiqa"
+    - "nfcorpus"
+    - "scifact"
+
+compression:
+  codecs: ["raw", "lz4", "snappy", "zstd-1", "zstd-3", "zstd-6", "zstd-9", "zstd-dict-6"]
+  frame_sizes_kb: [64, 256, 1024]
+  checksum: "crc32c"
+  positional_reads: 10000
+  fault_injection:
+    bit_flip_rate: 0.001
+    truncated_frame_rate: 0.0005
+
+serving:
+  models:
+    - id: "cross-encoder/ms-marco-MiniLM-L-6-v2"
+      precision: ["fp32", "int8"]
+    - id: "BAAI/bge-reranker-base"
+      precision: ["fp32", "fp16", "int8"]
+  fusion_weights:
+    neural: 0.65
+    lexical_bm25: 0.25
+    freshness: 0.05
+    authority: 0.05
+  cache:
+    max_memory_mb: 512
+    single_flight: true
+    preload_warmup_batches: 8
+  concurrency_levels: [1, 8, 32, 64]
+
+parity_gates:
+  fp32:
+    max_abs_diff: 1.0e-4
+    min_ndcg10_delta: -0.002
+    min_mrr10_delta: -0.002
+    min_kendall_tau: 0.98
+    min_topk_overlap: 0.95
+  int8:
+    max_abs_diff: 1.0e-2
+    min_ndcg10_delta: -0.005
+    min_mrr10_delta: -0.005
+    min_kendall_tau: 0.95
+    min_topk_overlap: 0.90

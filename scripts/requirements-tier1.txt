@@ -1,0 +1,17 @@
+# Python dependencies for Tier 1 MS MARCO v2.1 & BEIR benchmarks
+# Tested on Python 3.10 - 3.12 (16 GB RAM CPU or single T4/L4 GPU)
+numpy>=1.26.0,<3.0.0
+pyyaml>=6.0.1
+psutil>=5.9.8
+tqdm>=4.66.0
+rank-bm25>=0.2.2
+torch>=2.2.0
+transformers>=4.40.0
+onnx>=1.16.0
+onnxscript>=0.1.0
+onnxruntime>=1.18.0
+datasets>=2.19.0
+# Optional for MS MARCO v2.1 official segmented corpus streaming:
+# ir-datasets>=0.5.8
+# Optional for FP16 ONNX conversion:
+# onnxconverter-common>=1.14.0

@@ -1,0 +1,14 @@
+{
+  "runtime": "python-onnx-int8-lowmem",
+  "queries": 25,
+  "qps": 0.131,
+  "p50_ms": 7475.41,
+  "p95_ms": 8889.61,
+  "p99_ms": 9663.66,
+  "cold_first_query_ms": 7990.63,
+  "peak_rss_mb": 1196.6,
+  "intra_threads": 8,
+  "inter_threads": 1,
+  "low_mem_arena": true,
+  "isolated_process": true
+}

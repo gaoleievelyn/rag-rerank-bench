@@ -1,0 +1,32 @@
+# Datasets & large models (never commit raw corpora or weights)
+datasets/*.gz
+datasets/*.tar
+datasets/*.jsonl
+datasets/*.parquet
+datasets/beir/
+datasets/msmarco_v2_1_tier1/
+datasets/**/*.zip
+models/
+*.onnx
+*.bin
+*.safetensors
+
+# Rust
+target/
+Cargo.lock
+
+# .NET
+bin/
+obj/
+*.user
+
+# Python
+__pycache__/
+.venv/
+.venv-tier1/
+*.pyc
+
+# Node / OS
+node_modules/
+.DS_Store
+Thumbs.db
