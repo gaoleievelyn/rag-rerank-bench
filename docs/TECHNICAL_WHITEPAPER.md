@@ -1,6 +1,6 @@
-# Memory-Bounded Multi-Dimensional Neural Reranking and Cross-Runtime Parity Verification for Non-Hyperscaler Enterprise RAG
+# Memory-Bounded Multi-Dimensional Neural Reranking, Quantization Drift Mitigation, and Cross-Runtime Parity Verification for Enterprise RAG
 
-**Technical Whitepaper (Draft v1 — Companion to `rag-rerank-bench` v0.1.0)**  
+**Technical Whitepaper (v0.3.0 — Companion to `rag-rerank-bench` v0.3.0)**  
 **Author:** Lei Gao  
 **Date:** December 2026  
 **License:** Apache License 2.0  
@@ -10,9 +10,14 @@
 
 ## Abstract
 
-Retrieval-Augmented Generation (RAG) has become the primary mechanism for grounding Large Language Models (LLMs) in up-to-date, domain-specific knowledge. While open-weight cross-encoder rerankers and hybrid lexical-neural pipelines are widely accessible, enterprise engineering teams outside hyperscale cloud providers face three coupled systems bottlenecks when deploying RAG on bounded hardware (e.g., single 16–64 GB RAM CPU servers or entry-level GPUs): (1) high-ratio lossless index snapshot storage that still supports fast random positional reads and frame-level corruption recovery; (2) predictable peak memory (Peak RSS) and tail-latency behavior during multi-dimensional neural reranking under bursty traffic; and (3) numerical and ranking fidelity drift when quantizing models or migrating hot serving paths from Python prototypes to ONNX Runtime, Rust, or .NET 8 production services.
+Retrieval-Augmented Generation (RAG) has become the primary mechanism for grounding Large Language Models (LLMs) in domain-specific knowledge. While open-weight cross-encoder rerankers and hybrid lexical-neural pipelines are widely accessible, engineering teams operating on bounded hardware (e.g., single 16–64 GB RAM CPU servers or entry-level GPUs) face three coupled systems bottlenecks: (1) high-ratio lossless index snapshot storage that still supports fast random positional reads and frame-level corruption recovery; (2) predictable peak memory (Peak RSS) and tail-latency behavior during multi-dimensional neural reranking under variable-length batches and bursty traffic; and (3) silent numerical and ranking drift when quantizing models or migrating hot serving paths from Python prototypes to ONNX Runtime, Rust, or .NET 8 production services.
 
-We present **`rag-rerank-bench`**, a reproducible open-source benchmark suite and reference serving architecture aligned with public information-retrieval standards (BEIR and the NIST TREC RAG MS MARCO v2.1 segmented corpus). This paper details the three-module architecture (`compression-bench`, `serving-rerank`, and `parity-harness`) and reports initial isolated-process empirical results across 3,750 query-passage pairs spanning three enterprise domains: scientific fact verification (`scifact`), biomedical retrieval (`nfcorpus`), and financial question answering (`fiqa`). Our measurements demonstrate that: (a) FP32 ONNX serving achieves exact cross-runtime parity (`1.0e-6` max absolute score drift, `0.0000` NDCG@10 delta, and `1.0000` Kendall's $\tau$) across all three domains; (b) uncalibrated dynamic INT8 quantization reduces model footprint by 74.7% (86.77 MB to 21.97 MB) but introduces domain-sensitive score drift (`0.0702–0.1386`) and a `-0.0071` NDCG@10 regression on `scifact` that is automatically intercepted by our CI parity gate; and (c) disabling ONNX Runtime's default CPU BFC memory arena reduces Peak RSS by 19.0%–39.5% (-292 MB to -781 MB) at a 43%–47% P50 latency trade-off, empirically motivating bounded caching, single-flight coalescing, and fixed-shape micro-batching in native serving runtimes.
+We present **`rag-rerank-bench`**, a reproducible Apache-2.0 benchmark suite and reference serving architecture aligned with BEIR and the NIST TREC RAG MS MARCO v2.1 segmented corpus. This paper details the three-module architecture (`compression-bench`, `serving-rerank`, and `parity-harness`) and reports isolated-process empirical results across 3,750 query-passage pairs spanning three domains: scientific fact verification (`scifact`), biomedical retrieval (`nfcorpus`), and financial question answering (`fiqa`). Our measurements establish four concrete engineering findings:
+
+1. **Exact FP32 Cross-Runtime Portability:** `ONNX FP32` reproduces PyTorch FP32 fused scores to within `1.0e-6` max absolute drift (`0.0000` NDCG@10 delta, `1.0000` Kendall's $\tau$) across all three domains.
+2. **Hidden CPU Arena Bloat & Latency Trade-Off:** Disabling ONNX Runtime's default CPU BFC memory arena cuts Peak RSS by **19.0%–39.5%** (`-292 MB` to `-781 MB`) with zero parity loss, at a **43%–47%** P50 latency trade-off—demonstrating that production low-memory serving requires bounded caches, single-flight coalescing, and fixed-shape micro-batching rather than allocator flags alone.
+3. **Root Cause of Dynamic INT8 Parity Failures:** Default per-tensor dynamic INT8 quantization shrinks model size by **74.7%** (`86.77 MB` $\to$ `21.97 MB`) but introduces `0.0702–0.1386` max score drift concentrated in the sigmoid decision-boundary band (`0.25–0.65`) and triggers a `-0.0071` NDCG@10 regression on `scifact` caused by a single rank-10/11 boundary flip (`qid=70`).
+4. **Per-Channel QInt8 vs. Naive Layer Exclusion:** Switching to **`per-channel QInt8`** preserves **74.6%** disk savings (`22.02 MB`, `+0.05 MB` overhead) while cutting MAE by **30.8%–44.9%**, lifting Kendall's $\tau$ to **0.985–0.997**, and reducing `fiqa` P50 CPU latency by **32.1%** (`6,968 ms` $\to$ `4,729 ms`). By contrast, naively excluding the upper transformer layers and classification head (`layer.4`, `layer.5`, `pooler`, `classifier`) adds `+10.1 MB` yet yields diminishing returns because runtime dynamic activation quantization still dominates boundary jitter.
 
 ---
 
@@ -113,6 +118,51 @@ To isolate the cause of ONNX Runtime's elevated CPU Peak RSS, we ran a controlle
 | `python-onnx-int8` | 1,977.3 MB | **1,196.6 MB** | **-39.5% (-780.7 MB)** | 5,225.0 ms | 7,475.4 ms | +43.1% |
 
 **Architectural Takeaway:** Disabling the BFC memory arena cuts `ONNX INT8` Peak RSS by nearly 40% (-780.7 MB) with zero change to numerical parity, confirming that default power-of-two arena retention over variable-length (`seq_len <= 512`) transformer activations is a primary driver of memory bloat. However, disabling the arena incurs a 43%–47% P50 latency penalty due to repeated OS allocator churn. Therefore, production low-memory enterprise RAG servers cannot rely solely on allocator flags; they require **fixed-bucket sequence padding / micro-batching**, **bounded shared score caching**, and **single-flight request coalescing** in native Rust or .NET 8 runtimes to simultaneously cap Peak RSS and P99 latency.
+
+### 4.3 INT8 Quantization Drift Diagnosis & Mitigation Study (`v0.2.0`)
+
+Because default dynamic INT8 failed the strict parity gate in all three domains (Section 4.1), we instrumented per-pair drift inspection and implemented `scripts/quantize_mixed_precision.py` to evaluate two targeted mitigations under identical isolated-process conditions (`intra_threads=8`):
+
+1. **`per-channel-qint8`**: Replaces ONNX Runtime's default per-tensor weight quantization (`per_channel=False`) with per-channel symmetric `QInt8` quantization (`per_channel=True`) after `quant_pre_process` graph optimization.
+2. **`mixed-precision-qint8`**: Retains `per-channel QInt8` for lower layers while keeping the upper transformer blocks (`layer.4`, `layer.5`) and output head (`pooler`, `classifier`) in FP32.
+
+| Subset | Variant | Size (MB) | Disk Save | P50 (ms) | Peak RSS (MB) | Max Abs Diff | MAE | NDCG@10 ($\Delta$) | Kendall's $\tau$ | Top-10 Overlap | Ranking Gate |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| **`scifact`** | `naive-per-tensor-int8` | 21.97 | 74.7% | 5,225.0 | 1,977.3 | 0.1237 | 0.00397 | -0.0071 | 0.9790 | 0.968 | FAIL |
+| | **`per-channel-qint8`** | **22.02** | **74.6%** | **5,156.8** | 1,982.1 | **0.0837 (-32.4%)** | **0.00219 (-44.9%)** | -0.0071 | **0.9869** | 0.968 | FAIL (1/25 cutoff) |
+| | `mixed-precision-qint8` | 32.10 | 63.0% | 5,191.7 | 1,990.9 | 0.0850 | **0.00208 (-47.6%)** | -0.0123 | **0.9882** | 0.964 | FAIL |
+| **`nfcorpus`** | `naive-per-tensor-int8` | 21.97 | 74.7% | 4,951.1 | 1,968.3 | 0.0702 | 0.00162 | +0.0075 | 0.9925 | 0.984 | PASS |
+| | **`per-channel-qint8`** | **22.02** | **74.6%** | **4,991.9** | 1,971.0 | **0.0466 (-33.6%)** | **0.00112 (-30.8%)** | +0.0023 | **0.9968** | **0.988** | **PASS** |
+| | `mixed-precision-qint8` | 32.10 | 63.0% | 5,343.0 | 1,981.0 | **0.0447 (-36.4%)** | **0.00101 (-37.3%)** | +0.0023 | 0.9966 | **0.988** | **PASS** |
+| **`fiqa`** | `naive-per-tensor-int8` | 21.97 | 74.7% | 6,968.1 | 2,027.0 | 0.1386 | 0.00651 | -0.0001 | 0.9758 | 0.968 | PASS |
+| | **`per-channel-qint8`** | **22.02** | **74.6%** | **4,729.1 (-32.1%)** | 2,027.3 | **0.1040 (-24.9%)** | **0.00438 (-32.6%)** | **+0.0031** | **0.9846** | **0.980** | **PASS** |
+| | `mixed-precision-qint8` | 32.10 | 63.0% | 4,920.6 | 2,037.4 | **0.0912 (-34.2%)** | **0.00414 (-36.4%)** | -0.0011 | **0.9863** | **0.980** | **PASS** |
+
+**Root-Cause & Deployment Conclusions:**
+1. **Sigmoid Decision-Boundary Amplification:** Across all 3,750 pairs, the largest fused-score drifts cluster in the mid-confidence band (`0.25–0.65`, raw logits near `0`) where $\sigma'(x)$ peaks at `0.25`.
+2. **Sparse-Qrel Cutoff Sensitivity (`qid=70`):** On `scifact`, **24 of 25 queries showed zero NDCG@10 change** under `per-channel QInt8`. The entire `-0.0071` delta stemmed from a single query (`qid=70`) where one relevant passage (`4414547`) slipped from rank #10 to rank #11 across the top-10 cutoff (`-0.1772 / 25 = -0.0071`).
+3. **Why Per-Channel QInt8 Beats Naive Layer Exclusion:** Enabling `per_channel=True` costs only `+0.05 MB` while slashing MAE by **30.8%–44.9%**, lifting Kendall's $\tau$ to **0.985–0.997**, and cutting `fiqa` P50 latency by **32.1%**. Keeping `layer.4–5 + head` in FP32 adds `+10.1 MB` for only ~5%–9% additional MAE reduction because dynamic activation quantization in remaining layers still governs boundary jitter.
+4. **Production Precision Selection Rule:** Use **FP32 ONNX** when strict numerical parity ($\le 10^{-4}$) is required (e.g., scientific/compliance verification); use **`per-channel QInt8`** (never default per-tensor INT8) on disk- or CPU-constrained deployments where ranking-order parity ($\tau \ge 0.98$) is the service-level objective, gated by domain-representative CI parity tests.
+
+### 4.4 Seekable Snapshot Compression & Fault-Injection Matrix on 1M MS MARCO Passages (`v0.3.0`)
+
+To evaluate Module 1 (`compression-bench`) at realistic enterprise index scale, we streamed the first **1,000,000 passages** from the official BEIR MS MARCO `corpus.jsonl` (**381.97 MiB** raw JSONL, SHA-256 `e55dd6eb866a0d8c...`) and benchmarked all **9 codecs** (`raw`, `lz4`, `snappy`, `zstd-1/3/6/9`, `zstd-dict-3/6` with 112 KiB corpus-trained dictionary) across **3 frame sizes** (`64 KiB`, `256 KiB`, `1,024 KiB`)—27 configurations total, each executing **2,000 random positional disk reads** (`54,000` reads total) plus 8 on-disk bit-flip injections and file-truncation recovery checks (`scripts/run_compression_matrix.py`, `results/V0_3_0_COMPRESSION_1M.md`):
+
+| Frame Size | Codec | Ratio | Disk Savings | Encode (MB/s) | Decode (MB/s) | Pos-Read P50 (µs) | Pos-Read P99 (µs) | Bit-Flips / Truncation |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| **64 KiB** | `snappy` | 2.17x | 53.8% | 268.4 | 802.2 | 75.9 | 136.5 | 8/8 & PASS |
+| **64 KiB** | **`zstd-1`** | **3.08x** | **67.4%** | **207.1** | **670.8** | **80.0** | **153.5** | **8/8 & PASS** |
+| **64 KiB** | `zstd-6` | 3.28x | 69.5% | 54.3 | 557.9 | 109.8 | 226.2 | 8/8 & PASS |
+| **64 KiB** | **`zstd-dict-6`** | **3.64x** | **72.5%** | **43.6** | **473.4** | **131.4** | **267.6** | **8/8 & PASS** |
+| **256 KiB** | `snappy` | 2.17x | 53.8% | 312.4 | 734.4 | 303.8 | 529.6 | 8/8 & PASS |
+| **256 KiB** | **`zstd-6`** | **3.51x** | **71.5%** | **48.5** | **781.8** | **308.2** | **513.9** | **8/8 & PASS** |
+| **1,024 KiB** | `zstd-6` | 3.68x | 72.8% | 55.8 | 462.9 | 1,656.3 | 2,897.8 | 8/8 & PASS |
+| **1,024 KiB** | `zstd-dict-6` | 3.60x | 72.2% | 47.2 | 480.8 | 1,872.6 | 3,570.1 | 8/8 & PASS |
+
+**Key Storage Engineering Findings:**
+1. **Pareto Frontier & Dictionary Crossover:** **64 KiB `zstd-dict-6`** achieves virtually identical storage savings to 1,024 KiB `zstd-6` (**72.5%** vs. **72.8%**) while delivering **10.8× lower P99 positional-read latency** (`267.6 µs` vs. `2,897.8 µs`) and cutting disk space by **40.5%** relative to 64 KiB `snappy` (`105.0 MiB` vs. `176.5 MiB`). Conversely, at 1,024 KiB, dictionary compression **regresses on both ratio and latency** (`3.60x`, `3,570 µs` vs. `3.68x`, `2,898 µs`) because intra-frame redundancy outstrips a 112 KiB static dictionary.
+2. **I/O Reduction Beats Compute at 256 KiB:** `zstd-6` outperforms `snappy` on **both** compression ratio (`3.51x` vs. `2.17x`) and random-read P99 latency (`513.9 µs` vs. `529.6 µs`) because smaller compressed frames reduce I/O payload copy volume.
+3. **Zero-Blast-Radius Integrity:** Across all 27 configurations, **216/216 single-bit flips** were detected by per-frame CRC32C while **216/216 adjacent frames remained byte-for-byte intact**, and **27/27 truncated files** were rejected cleanly at footer validation.
 
 ---
 

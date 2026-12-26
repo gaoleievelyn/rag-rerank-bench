@@ -80,7 +80,11 @@ node parity-harness/src/verify_parity.mjs \
   --ndcg-drop-tol 0.002
 ```
 
-For full MS MARCO v2.1 segment corpus download and hardware-tier benchmark runs, see [docs/BENCHMARK_PROTOCOL.md](docs/BENCHMARK_PROTOCOL.md), or run the Tier 1 automation scripts in `scripts/`. Initial cross-domain BEIR results (`scifact`, `nfcorpus`, `fiqa`), memory-arena ablations, and `v0.2.0` INT8 drift-mitigation findings are published in [results/TIER1_BEIR_SUMMARY.md](results/TIER1_BEIR_SUMMARY.md), [results/V0_2_0_INT8_MITIGATION.md](results/V0_2_0_INT8_MITIGATION.md), and [docs/TECHNICAL_WHITEPAPER.md](docs/TECHNICAL_WHITEPAPER.md):
+For full MS MARCO v2.1 segment corpus download and hardware-tier benchmark runs, see [docs/BENCHMARK_PROTOCOL.md](docs/BENCHMARK_PROTOCOL.md), or run the Tier 1 automation scripts in `scripts/`. Published empirical studies include:
+- Cross-domain BEIR reranking & memory-arena ablations (`v0.1.0`): [results/TIER1_BEIR_SUMMARY.md](results/TIER1_BEIR_SUMMARY.md)
+- INT8 quantization drift diagnosis & per-channel QInt8 mitigation (`v0.2.0`): [results/V0_2_0_INT8_MITIGATION.md](results/V0_2_0_INT8_MITIGATION.md)
+- 1M MS MARCO seekable snapshot compression & fault-injection matrix (`v0.3.0`): [results/V0_3_0_COMPRESSION_1M.md](results/V0_3_0_COMPRESSION_1M.md)
+- Full technical whitepaper: [docs/TECHNICAL_WHITEPAPER.md](docs/TECHNICAL_WHITEPAPER.md)
 
 ```bash
 # 1. Smoke-test the Python runner + Node parity gate locally (no downloads required)

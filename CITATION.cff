@@ -5,7 +5,7 @@ title: "rag-rerank-bench: Low-Memory Multi-Dimensional Neural Reranking and Loss
 authors:
   - family-names: "Gao"
     given-names: "Lei"
-version: "0.2.0"
+version: "0.3.0"
 date-released: "2026-12-23"
 license: "Apache-2.0"
 keywords:
